@@ -1,4 +1,5 @@
 import os
+from getpass import getpass
 from dataclasses import dataclass
 from typing import List
 
@@ -9,26 +10,39 @@ from pymysql.connections import Connection
 NUMBERS_TABLE_NAME = "numeros"
 
 
+DEFAULT_HOST = "localhost"
+DEFAULT_PORT = 3306
+DEFAULT_USER = "root"
+DEFAULT_DATABASE = "ed2"
+
+
 @dataclass(frozen=True)
 class DatabaseSettings:
-    """Os valores padrão são os do MySQL que vem com o Vertrigo."""
-
-    host: str = "localhost"
-    port: int = 3306
-    user: str = "root"
-    password: str = "vertrigo"
-    database: str = "ed2"
+    password: str
+    host: str = DEFAULT_HOST
+    port: int = DEFAULT_PORT
+    user: str = DEFAULT_USER
+    database: str = DEFAULT_DATABASE
 
     @classmethod
     def from_environment(cls) -> "DatabaseSettings":
-        defaults = cls()
+        """A senha nunca fica no código: vem de MYSQL_PASSWORD ou é pedida no terminal."""
         return cls(
-            host=os.getenv("MYSQL_HOST", defaults.host),
-            port=int(os.getenv("MYSQL_PORT", defaults.port)),
-            user=os.getenv("MYSQL_USER", defaults.user),
-            password=os.getenv("MYSQL_PASSWORD", defaults.password),
-            database=os.getenv("MYSQL_DATABASE", defaults.database),
+            password=_read_password(),
+            host=os.getenv("MYSQL_HOST", DEFAULT_HOST),
+            port=int(os.getenv("MYSQL_PORT", DEFAULT_PORT)),
+            user=os.getenv("MYSQL_USER", DEFAULT_USER),
+            database=os.getenv("MYSQL_DATABASE", DEFAULT_DATABASE),
         )
+
+
+def _read_password() -> str:
+    password = os.getenv("MYSQL_PASSWORD")
+
+    if password is None:
+        password = getpass("Senha do MySQL (usuário root do Vertrigo): ")
+
+    return password
 
 
 def connect_to_server(settings: DatabaseSettings) -> Connection:

@@ -55,7 +55,14 @@ tests/               testes de unidade (unittest)
 
 ### Configuração da conexão
 
-Por padrão o programa usa o MySQL do Vertrigo: `localhost:3306`, usuário `root`, senha `vertrigo`, banco `ed2`. Para usar outros valores, defina as variáveis `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` e `MYSQL_DATABASE`.
+Por padrão o programa usa o MySQL do Vertrigo: `localhost:3306`, usuário `root`, banco `ed2`. A senha **não fica no código**: ela vem da variável `MYSQL_PASSWORD` ou, se ela não estiver definida, é pedida no terminal ao rodar o programa.
+
+Para usar outros valores, defina as variáveis `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` e `MYSQL_DATABASE`. Exemplo no PowerShell:
+
+```powershell
+$env:MYSQL_PASSWORD = "sua_senha"
+python main.py
+```
 
 ## Exemplo de saída
 
