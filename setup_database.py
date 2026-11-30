@@ -1,26 +1,42 @@
+"""Alternativa ao phpMyAdmin: cria o banco ed2, a tabela numeros e a preenche."""
+
+import random
+from typing import List
+
 from database import (
-    RANDOM_NUMBER_COUNT,
-    clear_numbers_table,
+    DatabaseSettings,
+    connect_to_database,
+    connect_to_server,
+    create_database,
     create_numbers_table,
-    generate_random_numbers,
-    get_database_connection,
-    insert_numbers,
+    replace_numbers,
 )
 
 
-def populate_database() -> None:
-    connection = get_database_connection()
+NUMBER_COUNT = 10_000
+MINIMUM_VALUE = 1
+MAXIMUM_VALUE = 1_000_000
 
+
+def generate_random_numbers() -> List[int]:
+    return [random.randint(MINIMUM_VALUE, MAXIMUM_VALUE) for _ in range(NUMBER_COUNT)]
+
+
+def populate_database(settings: DatabaseSettings) -> None:
+    server_connection = connect_to_server(settings)
     try:
-        create_numbers_table(connection)
-        clear_numbers_table(connection)
-        random_numbers = generate_random_numbers()
-        insert_numbers(connection, random_numbers)
+        create_database(server_connection, settings.database)
     finally:
-        connection.close()
+        server_connection.close()
 
-    print(f"Inserted {RANDOM_NUMBER_COUNT} random numbers into the database.")
+    database_connection = connect_to_database(settings)
+    try:
+        create_numbers_table(database_connection)
+        replace_numbers(database_connection, generate_random_numbers())
+    finally:
+        database_connection.close()
 
 
 if __name__ == "__main__":
-    populate_database()
+    populate_database(DatabaseSettings.from_environment())
+    print(f"{NUMBER_COUNT} números inseridos na tabela numeros.")
