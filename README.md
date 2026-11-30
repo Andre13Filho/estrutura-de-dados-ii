@@ -1,89 +1,82 @@
-# Sorting Algorithms with MySQL
+# Estrutura de Dados II: métodos de ordenação com MySQL
 
-This project stores 10,000 random integer values in MySQL and compares six sorting algorithms:
+O programa busca 10.000 números em um banco MySQL e compara seis métodos de ordenação em Python:
 
-- Bubble Sort
-- Selection Sort
-- Insertion Sort
-- Merge Sort
-- Quick Sort
-- Heap Sort
+| Método | Família | Complexidade média |
+|---|---|---|
+| Bucket Sort | distribuição | O(n + k) |
+| Comb Sort | por incrementos (gap) | ≈ O(n log n) na prática |
+| Counting Sort | distribuição | O(n + k) |
+| Intro Sort | híbrido (Quick + Heap + Insertion) | O(n log n) |
+| Radix Sort | distribuição por dígitos | O(d · (n + b)) |
+| Tree Sort | árvore binária de busca | O(n log n) |
 
-The sorting algorithms are implemented in `sorting_algorithms.py`. The database setup is handled by `setup_database.py`, and the benchmark is handled by `main.py`.
+Cada método recebe uma **cópia da mesma lista**. O tempo é medido em milissegundos e o resultado é comparado com `sorted()` para mostrar **OK** ou **ERRO**.
 
-## Requirements
-
-- Python 3.10 or newer
-- MySQL Server
-- An existing MySQL database
-
-## Installation
-
-Create and activate a virtual environment:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-```
-
-On Windows PowerShell, activate it with:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-Install the dependency:
-
-```bash
-pip install -r requirements.txt
-```
-
-## Configuration
-
-Copy `.env.example` to `.env` and replace the values with the credentials for an existing MySQL database. The scripts load this file automatically.
-
-The Python scripts read the following environment variables:
+## Estrutura
 
 ```text
-MYSQL_HOST
-MYSQL_PORT
-MYSQL_USER
-MYSQL_PASSWORD
-MYSQL_DATABASE
+main.py              ponto de entrada: busca os números, roda o benchmark e imprime o relatório
+database.py          conexão PyMySQL e acesso à tabela numeros
+setup_database.py    cria o banco ed2, a tabela numeros e insere 10.000 números aleatórios
+benchmark.py         mede o tempo de cada método e confere o resultado
+report.py            formata a tabela exibida no terminal
+sorting/             um módulo por algoritmo (+ insertion_sort e heap_sort como auxiliares)
+sql/ed2.sql          script para criar o banco e a tabela pelo phpMyAdmin
+tests/               testes de unidade (unittest)
 ```
 
-You can also load these variables in your shell before running the scripts. For example, in a Unix-like shell:
+## Ajustes para aceitar os dados
+
+- **Counting Sort:** o vetor de contagem é deslocado pelo menor valor, então aceita negativos e não desperdiça posições abaixo do mínimo.
+- **Radix Sort:** os negativos são ordenados à parte pelo valor absoluto e invertidos.
+- **Bucket Sort:** usa n baldes com cálculo inteiro do índice, o que evita divisão por zero quando todos os valores são iguais.
+- **Tree Sort:** inserção e percurso em ordem são iterativos, para não estourar o limite de recursão do Python com 10.000 valores.
+- **Intro Sort:** pivô pela mediana de três, Heap Sort quando a profundidade passa de 2·log₂ n e Insertion Sort em trechos de até 16 elementos.
+
+## Como rodar
+
+1. Instale e inicie o **Vertrigo** (ele traz o MySQL e o phpMyAdmin).
+2. Crie o banco e a tabela de uma destas formas:
+   - no **phpMyAdmin**, abra a aba SQL e execute `sql/ed2.sql`; ou
+   - rode `python setup_database.py`, que também insere os 10.000 números.
+3. Se criou pelo phpMyAdmin, preencha a tabela `numeros` (ou rode `python setup_database.py`).
+4. Instale a dependência:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+5. Execute a comparação:
+
+   ```bash
+   python main.py
+   ```
+
+### Configuração da conexão
+
+Por padrão o programa usa o MySQL do Vertrigo: `localhost:3306`, usuário `root`, senha `vertrigo`, banco `ed2`. Para usar outros valores, defina as variáveis `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD` e `MYSQL_DATABASE`.
+
+## Exemplo de saída
+
+```text
+Comparação de métodos de ordenação (10000 números do MySQL)
+============================================================================================================
+Método          Resultado                                                                Status   Tempo (ms)
+------------------------------------------------------------------------------------------------------------
+Bucket Sort     14, 290, 364, 404, 544 ... 999730, 999773, 999794, 999888, 999977        OK            7.218
+Comb Sort       14, 290, 364, 404, 544 ... 999730, 999773, 999794, 999888, 999977        OK           18.276
+Counting Sort   14, 290, 364, 404, 544 ... 999730, 999773, 999794, 999888, 999977        OK           94.614
+Intro Sort      14, 290, 364, 404, 544 ... 999730, 999773, 999794, 999888, 999977        OK           12.622
+Radix Sort      14, 290, 364, 404, 544 ... 999730, 999773, 999794, 999888, 999977        OK            4.215
+Tree Sort       14, 290, 364, 404, 544 ... 999730, 999773, 999794, 999888, 999977        OK           12.675
+============================================================================================================
+```
+
+Os tempos variam com a máquina. O Counting Sort fica mais lento aqui porque o intervalo de valores (k = 1.000.000) é 100 vezes maior que a quantidade de números.
+
+## Testes
 
 ```bash
-export MYSQL_HOST=localhost
-export MYSQL_PORT=3306
-export MYSQL_USER=your_mysql_user
-export MYSQL_PASSWORD=your_mysql_password
-export MYSQL_DATABASE=your_database_name
+python -m unittest discover -s tests -t .
 ```
-
-On Windows PowerShell:
-
-```powershell
-$env:MYSQL_HOST = "localhost"
-$env:MYSQL_PORT = "3306"
-$env:MYSQL_USER = "your_mysql_user"
-$env:MYSQL_PASSWORD = "your_mysql_password"
-$env:MYSQL_DATABASE = "your_database_name"
-```
-
-## Running the project
-
-Generate and insert a fresh set of 10,000 random values:
-
-```bash
-python setup_database.py
-```
-
-Read the values from MySQL and benchmark every sorting algorithm:
-
-```bash
-python main.py
-```
-
-The benchmark prints the execution time in seconds for each algorithm and checks that every algorithm produced the expected sorted result.
